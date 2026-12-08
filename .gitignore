@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.DS_Store
+/merchants.csv
+/merchant_day.csv
+/pool_validation.csv
+/roi_validation.csv
+/response_sensitivity.csv

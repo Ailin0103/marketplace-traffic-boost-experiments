@@ -29,7 +29,7 @@ python validate_roi.py
 python response_sensitivity.py
 ```
 
-Each script uses fixed random seeds and writes its own CSV and Markdown report. The checked-in reports are in Chinese. CSV files are generated locally.
+Each script uses fixed random seeds and writes its own CSV and Markdown report. CSV files are generated locally.
 
 | Entry point | Report | Generated data |
 | --- | --- | --- |

@@ -113,56 +113,56 @@ def main():
     needed = 2 * int(np.ceil(2 * (z * history_14d.std(ddof=1) / target) ** 2))
 
     lines = [
-        "# 推荐流量扶持实验结果", "",
-        "**模拟数据。所有结果由固定种子运行生成。**", "",
-        "## 主结果", "",
-        f"两组各 {control.sum():,} 家，所有商家均按原随机分组进入 14 天支付订单分析。",
-        f"按层加权的原始差异为每商家 {raw:+.2f} 单。",
-        f"回归调整后的差异为 **{adjusted[0]:+.2f} 单/商家**，"
-        f"名义 95% CI [{adjusted[1]:.2f}, {adjusted[2]:.2f}]，"
-        f"约为对照组平均订单量的 {adjusted[0] / control_mean:+.1%}。", "",
-        "## 指标与实验检查", "",
-        "| 指标 | 对照组 | 实验组 |", "| --- | ---: | ---: |",
+        "# Merchant-Level Traffic Boost Experiment", "",
+        "**Synthetic data generated with a fixed random seed.**", "",
+        "## Primary outcome", "",
+        f"Each arm contains {control.sum():,} merchants. All assigned merchants enter the 14-day paid-order analysis under their original assignment.",
+        f"The unadjusted, stratum-weighted difference is {raw:+.2f} paid orders per merchant.",
+        f"The regression-adjusted difference is **{adjusted[0]:+.2f} paid orders per merchant** "
+        f"(nominal 95% CI [{adjusted[1]:.2f}, {adjusted[2]:.2f}]), "
+        f"or {adjusted[0] / control_mean:+.1%} of the control mean.", "",
+        "## Metrics and experiment checks", "",
+        "| Metric | Control | Treatment |", "| --- | ---: | ---: |",
     ]
     for label, outcome, fmt in [
-        ("14 天平均曝光", exposures, ".1f"),
-        ("14 天平均去重访客", visitors, ".1f"),
-        ("14 天平均支付订单", orders, ".2f"),
-        ("14 天平均支付 GMV（模拟货币单位）", gmv, ".2f"),
-        ("零访客商家占比", visitors == 0, ".2%"),
+        ("Mean 14-day impressions", exposures, ".1f"),
+        ("Mean 14-day unique visitors", visitors, ".1f"),
+        ("Mean 14-day paid orders", orders, ".2f"),
+        ("Mean 14-day paid GMV (simulated currency units)", gmv, ".2f"),
+        ("Merchants with zero visitors", visitors == 0, ".2%"),
     ]:
         lines.append(f"| {label} | {outcome[control].mean():{fmt}} | {outcome[~control].mean():{fmt}} |")
     eligible = visitors > 0
     rates = orders[eligible] / visitors[eligible]
-    lines.append(f"| 有访客商家平均订单/去重访客 | {rates[control[eligible]].mean():.2%} | {rates[~control[eligible]].mean():.2%} |")
-    lines.append(f"| 退款订单/支付订单 | {refunds[control].sum() / orders[control].sum():.2%} | {refunds[~control].sum() / orders[~control].sum():.2%} |")
-    for label, outcome in [("历史访客", np.log1p(uv)), ("历史 CVR", cvr)]:
+    lines.append(f"| Mean orders per unique visitor among merchants with visitors | {rates[control[eligible]].mean():.2%} | {rates[~control[eligible]].mean():.2%} |")
+    lines.append(f"| Refunded orders / paid orders | {refunds[control].sum() / orders[control].sum():.2%} | {refunds[~control].sum() / orders[~control].sum():.2%} |")
+    for label, outcome in [("Log historical visits", np.log1p(uv)), ("Historical CVR", cvr)]:
         sd = np.sqrt((outcome[control].var() + outcome[~control].var()) / 2)
         smd = (outcome[~control].mean() - outcome[control].mean()) / sd
-        lines.append(f"| {label}标准化均值差（实验减对照） | {smd:+.3f} | |")
+        lines.append(f"| {label} standardized mean difference (treatment minus control) | {smd:+.3f} | |")
     lines.extend([
-        "", "## 样本量与分层结果", "",
-        f"按模拟历史 14 天商家订单标准差、双侧 5% 显著性和 80% 功效，"
-        f"12,000 家的规划 MDE 约为 {mde:.2f} 单/商家（历史均值的 {mde / history_14d.mean():.1%}）。"
-        f"若目标是 8% 相对 MDE，简单 1:1 规划约需 {needed:,} 家。"
-        "该近似基于独立观测，未计入分层收益或流量干扰。", "",
-        "| 实验前流量档 | 调整后订单差（单/商家） | 名义 95% CI |",
+        "", "## Power planning and traffic tiers", "",
+        "Using the simulated 14-day historical order standard deviation, a two-sided 5% significance level, and 80% power, "
+        f"12,000 merchants yield a planning MDE of about {mde:.2f} orders per merchant ({mde / history_14d.mean():.1%} of the historical mean). "
+        f"A target relative MDE of 8% would require about {needed:,} merchants with simple 1:1 allocation. "
+        "This approximation assumes independent observations and excludes precision gains from stratification and traffic interference.", "",
+        "| Pre-experiment traffic tier | Adjusted paid-order difference per merchant | Nominal 95% CI |",
         "| --- | ---: | ---: |",
     ])
-    for band, label in enumerate(["低", "中", "高"]):
+    for band, label in enumerate(["Low", "Middle", "High"]):
         mask = strata // 3 % 3 == band
         effect = estimate(orders[mask], treatment[mask], strata[mask],
                           np.log1p(history[mask]), np.log1p(uv[mask]))
         lines.append(f"| {label} | {effect[0]:+.2f} | [{effect[1]:.2f}, {effect[2]:.2f}] |")
     lines.extend([
-        "", "## 灰度决策", "",
-        "共享曝光池下，实验组拿到更多曝光的同时，其他商家可分得的曝光减少。"
-        "组间订单差适用于本次约 50% 商家开启加权的场景。常规商家级稳健区间未针对这种干扰校准。"
-        "建议维持灰度，在可验证相互隔离的推荐流量池中随机分配不同策略，"
-        "使用流量池级总支付订单和 GMV 评估净增量，再决定是否放量。"
-        "流量档结果属探索性比较，资源倾斜决策还需验证组间效果差异和单位流量成本。", "",
-        "订单/去重访客仅在有访客商家中计算。分组可能改变进入该样本的商家组成，"
-        "所以该指标用于描述转化效率。累计订单可能包含复购，口径是每访客订单数。",
+        "", "## Rollout decision", "",
+        "Merchants share an exposure pool. Extra exposure for the treatment group leaves less for other merchants. "
+        "The order contrast applies at roughly 50% treatment saturation. The merchant-level robust interval does not account for interference. "
+        "Keep the rollout limited and randomize policies across demonstrably isolated recommendation pools. "
+        "Evaluate incremental paid orders and GMV at the pool level before expanding. "
+        "The traffic-tier findings are exploratory. A targeting decision requires evidence of differences across tiers and an estimate of traffic costs.", "",
+        "Orders per unique visitor are computed among merchants with visitors. Assignment can change which merchants appear in that subset, "
+        "so the metric describes conversion efficiency. Repeat purchases can contribute multiple orders per visitor.",
     ])
     (ROOT / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

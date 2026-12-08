@@ -61,8 +61,8 @@ def simulate():
         return changes[enabled] - changes[disabled]
 
     effects = {
-        "支付订单": paired_changes(pre_orders, post_orders),
-        "支付 GMV": paired_changes(pre_orders * price, post_orders * price),
+        "Paid orders": paired_changes(pre_orders, post_orders),
+        "Paid GMV": paired_changes(pre_orders * price, post_orders * price),
     }
     with (ROOT / "pool_validation.csv").open("w", newline="") as handle:
         writer = csv.writer(handle)
@@ -78,21 +78,21 @@ def simulate():
                                  pre_exp[pool, candidates[pool]].sum(),
                                  post_exp[pool, candidates[pool]].sum()])
     baseline_uv_diff = historical_uv.sum(axis=1)[enabled] - historical_uv.sum(axis=1)[disabled]
-    comparison = [("支付订单", post_orders[disabled].sum(axis=1).mean()),
-                  ("支付 GMV", (post_orders[disabled] * price[disabled]).sum(axis=1).mean())]
+    comparison = [("Paid orders", post_orders[disabled].sum(axis=1).mean()),
+                  ("Paid GMV", (post_orders[disabled] * price[disabled]).sum(axis=1).mean())]
     signs = rng.choice([-1, 1], size=(30_000, len(pairs)))
     lines = [
-        "# 第二轮验证：独立推荐流量池", "",
-        "**模拟实验。数字只描述本模型设定。**", "",
-        "共 120 个独立流量池，每池 100 家商家。按历史访客规模组成 60 对，"
-        "每对随机一个池开启策略，另一个维持原策略。开启时，预选的半数商家获得 30% 排序权重加成。"
-        "实验 14 天，各池曝光预算固定且互不交换。模型沿用首轮的设定："
-        "加权商家的单次访问购买概率乘以 0.95。", "",
-        "## 流量池总量", "",
-        "先算每池总量相对 14 天基线的变化，再在每对内比较开启池与对照池。"
-        "统计单位是流量池配对，区间基于配对差的标准误和近似 t 临界值。"
-        "随机化 p 值用 30,000 次配对内交换标签估计。订单是主指标，GMV 是辅助指标。", "",
-        "| 指标 | 每池调整后差异 | 95% CI | 占对照池均值 | 双侧 p 值 |",
+        "# Phase 2: Incrementality Across Isolated Traffic Pools", "",
+        "**This experiment uses synthetic data. Results depend on the model assumptions.**", "",
+        "We match 120 independent pools of 100 merchants into 60 pairs by historical visitor volume. "
+        "Within each pair, one pool is randomized to the boost policy and one keeps the original policy. In enabled pools, half of merchants receive a 30% ranking weight boost. "
+        "The experiment runs for 14 days. Each pool has a fixed exposure budget and cannot exchange exposure with other pools. "
+        "As in phase 1, the model multiplies the per-visit purchase probability for boosted merchants by 0.95.", "",
+        "## Pool-wide outcomes", "",
+        "We measure each pool's change from a 14-day baseline, then compare the policy and control pools within each pair. "
+        "Intervals use the standard error of the paired differences and an approximate t critical value. "
+        "Randomization p-values use 30,000 within-pair label swaps. Paid orders are primary. GMV is secondary.", "",
+        "| Metric | Adjusted difference per pool | 95% CI | Share of control mean | Two-sided p-value |",
         "| --- | ---: | ---: | ---: | ---: |",
     ]
     for label, control_mean in comparison:
@@ -107,26 +107,26 @@ def simulate():
         return exposure[enabled][cohort[enabled]].sum()
 
     diffusion = []
-    for label, mask in (("加权商家", candidates), ("同池未加权商家", ~candidates)):
+    for label, mask in (("Boosted merchants", candidates), ("Unboosted merchants in the same pools", ~candidates)):
         growth = slice_exposure(post_exp, mask) / slice_exposure(pre_exp, mask) - 1
         diffusion.append(f"{label} {growth:+.1%}")
-    lower = effects["支付订单"].mean() - 2.001 * effects["支付订单"].std(ddof=1) / np.sqrt(len(pairs))
+    lower = effects["Paid orders"].mean() - 2.001 * effects["Paid orders"].std(ddof=1) / np.sqrt(len(pairs))
     lines.extend([
-        "", "## 验证与决策", "",
-        f"- 每池实验前后曝光总量一致，组间固定为 60 对，开策略池每池恰有 50 家获加权。"
-        f"历史访客数平均配对差为 {baseline_uv_diff.mean():+,.0f}。",
-        f"- 开启池内，曝光相对基线变化为{'，'.join(diffusion)}。"
-        "这是流量在池内重新分配的直接证据。",
-        "- " + ("此场景下订单区间下界为正，可以进一步验证政策收益。"
-                if lower > 0 else "此场景下没有得到流量池总支付订单增加的证据，暂缓扩大投放。"),
-        "- 这个验证依赖流量池确实隔离、总曝光预算固定，以及预设的购买概率变化。"
-        "真实环境需检查跨池访客和商家重叠，并重新估算购买转化与机会成本。"
-        "22% ROI 对应另一种资源分配策略，仍未验证。",
+        "", "## Checks and rollout decision", "",
+        "- Every pool had the same total impressions before and during the experiment. There were 60 matched pairs and exactly 50 boosted merchants per enabled pool. "
+        f"The average paired difference in historical visits was {baseline_uv_diff.mean():+,.0f}.",
+        f"- In enabled pools, impressions changed relative to baseline as follows: {'; '.join(diffusion)}. "
+        "The exposure budget was redistributed within pools.",
+        "- " + ("The order interval is above zero in this scenario, supporting further policy validation."
+                        if lower > 0 else "This scenario provides no evidence of higher total paid orders per pool. Hold off on expanding the policy."),
+        "- This result depends on pool isolation, fixed exposure budgets, and the assumed change in purchase probability. "
+        "A production test should check cross-pool visitor and merchant overlap and measure conversion response and opportunity cost. "
+        "The 22% ROI benchmark refers to a separate allocation policy and remains unverified.",
     ])
     # Compare the same enabled pools under both policies at fixed exposure.
-    lines.extend(["", "## 对购买概率假设的敏感性", "",
-                  "在同一批开启池中，用模型期望计算全池订单，排除随机交易波动。", "",
-                  "| 加权商家单次访问购买概率变化 | 预期全池订单变化 |",
+    lines.extend(["", "## Sensitivity to purchase response", "",
+                                "Expected orders are computed for the same enabled pools to remove random transaction variation.", "",
+                                "| Relative change in purchase probability for boosted merchants | Expected change in pool-wide orders |",
                   "| --- | ---: |"])
     budgets = post_exp.sum(axis=1)
     base_shares = audience / audience.sum(axis=1, keepdims=True)

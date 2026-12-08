@@ -11,7 +11,7 @@ MARGIN_RATE = 0.20
 VISIT_RATE = 0.12
 WEIGHT_BOOST = 0.30
 PURCHASE_CHANGE = -0.05
-ARMS = ("原推荐策略", "均匀扶持", "腰部优先")
+ARMS = ("Original policy", "Uniform allocation", "Middle-tier targeting")
 
 
 def simulate():
@@ -85,32 +85,32 @@ def simulate():
                                  post[pool] @ profit_per_order[pool], opportunity_cost[pool]])
 
     lines = [
-        "# 第三轮验证：比较两种商家扶持策略", "",
-        "**使用模拟数据。20% 毛利率及购买概率变化是模型设定。**", "",
-        "180 个独立推荐流量池，每池 100 家商家。按历史访客规模配成 60 组三池，"
-        "组内各随机分配一个池到原推荐策略、均匀扶持或腰部优先。"
-        "两种扶持策略均给 50 家商家相同的 30% 排序加权，实验持续 14 天，"
-        "各池总曝光预算固定。均匀扶持在每两个相邻历史流量名次中随机选一家，"
-        "腰部优先选历史流量居中的 50 家。", "",
-        "## 增量毛利与 ROI", "",
-        "增量毛利是扶持池在实验前后的毛利变化减去同组三池中原推荐策略池的变化，"
-        "毛利按支付 GMV 的 20% 估算。机会成本按被挤占的曝光乘以原受益商家的基线每曝光预期毛利估算。"
-        "ROI 为各池增量毛利合计除以机会成本合计。增量毛利已包含全池商家的损益，"
-        "机会成本在此用于衡量投入规模。区间按三池组重抽样计算。", "",
-        "| 策略 | 平均每池增量毛利 | 平均每池机会成本 | ROI | 95% CI |",
+        "# Phase 3: Merchant Allocation and ROI", "",
+        "**Synthetic data. The 20% gross margin rate and purchase response are model assumptions.**", "",
+        "We match 180 independent recommendation pools of 100 merchants into 60 groups of three by historical visitor volume. "
+        "Within each matched group, one pool is randomized to each policy: original, uniform allocation, or middle-tier targeting. "
+        "Both boost policies give 50 merchants the same 30% ranking weight boost over 14 days. "
+        "Each pool has a fixed exposure budget. Uniform allocation selects one merchant at random from each adjacent pair of historical traffic ranks. "
+        "Middle-tier targeting selects the middle 50 merchants by historical traffic.", "",
+        "## Incremental gross profit and ROI", "",
+        "Incremental gross profit is the change in a policy pool minus the change in its matched original-policy pool. "
+        "We estimate gross profit as 20% of paid GMV. Opportunity cost values displaced impressions at their original recipients' baseline expected gross profit per impression. "
+        "ROI is total incremental gross profit divided by total opportunity cost. Incremental gross profit captures gains and losses across the entire pool. "
+        "Opportunity cost measures resource use. We bootstrap intervals by resampling matched groups.", "",
+        "| Policy | Mean incremental gross profit per pool | Mean opportunity cost per pool | ROI | 95% CI |",
         "| --- | ---: | ---: | ---: | ---: |",
     ]
     for j, label in enumerate(ARMS[1:]):
         lines.append(f"| {label} | {incremental_margin[:, j].mean():+,.1f} | {costs[:, j].mean():,.1f} | {roi[j]:+.1%} | [{intervals[0, j]:+.1%}, {intervals[1, j]:+.1%}] |")
     lines.extend([
         "",
-        f"腰部优先减均匀扶持的 ROI 差为 **{(roi[1] - roi[0]) * 100:+.1f} 个百分点**，"
-        f"95% CI [{delta_ci[0]*100:+.1f}, {delta_ci[1]*100:+.1f}] 个百分点。"
-        + ("均匀扶持的 ROI 为负，因此用百分点描述策略差值。" if roi[0] <= 0 else ""), "",
-        "## 对购买概率假设的敏感性", "",
-        "在同一批模拟流量池内重算两种策略的理论 ROI。各策略使用相同购买概率变化假设，"
-        "每个流量池都作为自己的原策略基准。", "",
-        "| 加权商家单次访问购买概率变化 | 均匀扶持预期 ROI | 腰部优先预期 ROI |",
+        f"Middle-tier targeting minus uniform allocation yields an ROI difference of **{(roi[1] - roi[0]) * 100:+.1f} percentage points** "
+        f"(95% CI [{delta_ci[0]*100:+.1f}, {delta_ci[1]*100:+.1f}] percentage points). "
+        + ("Uniform allocation has a negative ROI, so we report the absolute difference in percentage points." if roi[0] <= 0 else ""), "",
+        "## Sensitivity to purchase response", "",
+        "We recompute expected ROI under shared purchase response assumptions. "
+        "Each pool serves as its own original-policy baseline.", "",
+        "| Relative change in purchase probability for boosted merchants | Expected ROI: uniform | Expected ROI: middle-tier |",
         "| --- | ---: | ---: |",
     ])
     baseline_margin = budgets * VISIT_RATE * (base_shares * cvr * profit_per_order).sum(axis=1)
@@ -120,11 +120,11 @@ def simulate():
         expected = (policy_margin - baseline_margin)[blocks[:, 1:]].sum(axis=0) / costs.sum(axis=0)
         lines.append(f"| {response:+.0%} | {expected[0]:+.1%} | {expected[1]:+.1%} |")
     lines.extend([
-        "", "## 业务判断", "",
-        "在本次模拟设定下，两种策略的增量毛利均为负，且 ROI 差的区间跨过零。维持原推荐策略。",
-        "扩大投放前，应同时验证全池增量毛利、两种策略的 ROI 差异，以及相同预算下的投放强度。"
-        "两组扶持商家数量与排序加权一致，实际搬移的曝光量和机会成本仍可能不同。"
-        "真实业务需要用测得的转化效应、毛利和流量机会成本重算。老师材料中的 22% 仍未独立验证。",
+        "", "## Business decision", "",
+        "Under these assumptions, both policies have negative incremental gross profit, and the ROI difference interval spans zero. Retain the original policy. ",
+        "Before expanding, validate pool-wide incremental gross profit, the difference in ROI, and the appropriate boost intensity at a common budget. "
+        "Both policies boost the same number of merchants by the same amount, but they can displace different exposure volumes and opportunity costs. "
+        "A production analysis needs measured purchase response, gross profit, and traffic opportunity cost. The 22% ROI benchmark remains independently unverified.",
     ])
     (ROOT / "roi_validation.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

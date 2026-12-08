@@ -1,31 +1,31 @@
-# 第三轮验证：比较两种商家扶持策略
+# Phase 3: Merchant Allocation and ROI
 
-**使用模拟数据。20% 毛利率及购买概率变化是模型设定。**
+**Synthetic data. The 20% gross margin rate and purchase response are model assumptions.**
 
-180 个独立推荐流量池，每池 100 家商家。按历史访客规模配成 60 组三池，组内各随机分配一个池到原推荐策略、均匀扶持或腰部优先。两种扶持策略均给 50 家商家相同的 30% 排序加权，实验持续 14 天，各池总曝光预算固定。均匀扶持在每两个相邻历史流量名次中随机选一家，腰部优先选历史流量居中的 50 家。
+We match 180 independent recommendation pools of 100 merchants into 60 groups of three by historical visitor volume. Within each matched group, one pool is randomized to each policy: original, uniform allocation, or middle-tier targeting. Both boost policies give 50 merchants the same 30% ranking weight boost over 14 days. Each pool has a fixed exposure budget. Uniform allocation selects one merchant at random from each adjacent pair of historical traffic ranks. Middle-tier targeting selects the middle 50 merchants by historical traffic.
 
-## 增量毛利与 ROI
+## Incremental gross profit and ROI
 
-增量毛利是扶持池在实验前后的毛利变化减去同组三池中原推荐策略池的变化，毛利按支付 GMV 的 20% 估算。机会成本按被挤占的曝光乘以原受益商家的基线每曝光预期毛利估算。ROI 为各池增量毛利合计除以机会成本合计。增量毛利已包含全池商家的损益，机会成本在此用于衡量投入规模。区间按三池组重抽样计算。
+Incremental gross profit is the change in a policy pool minus the change in its matched original-policy pool. We estimate gross profit as 20% of paid GMV. Opportunity cost values displaced impressions at their original recipients' baseline expected gross profit per impression. ROI is total incremental gross profit divided by total opportunity cost. Incremental gross profit captures gains and losses across the entire pool. Opportunity cost measures resource use. We bootstrap intervals by resampling matched groups.
 
-| 策略 | 平均每池增量毛利 | 平均每池机会成本 | ROI | 95% CI |
+| Policy | Mean incremental gross profit per pool | Mean opportunity cost per pool | ROI | 95% CI |
 | --- | ---: | ---: | ---: | ---: |
-| 均匀扶持 | -367.8 | 936.6 | -39.3% | [-60.7%, -18.1%] |
-| 腰部优先 | -246.5 | 844.4 | -29.2% | [-53.2%, -4.8%] |
+| Uniform allocation | -367.8 | 936.6 | -39.3% | [-60.7%, -18.1%] |
+| Middle-tier targeting | -246.5 | 844.4 | -29.2% | [-53.2%, -4.8%] |
 
-腰部优先减均匀扶持的 ROI 差为 **+10.1 个百分点**，95% CI [-14.7, +34.1] 个百分点。均匀扶持的 ROI 为负，因此用百分点描述策略差值。
+Middle-tier targeting minus uniform allocation yields an ROI difference of **+10.1 percentage points** (95% CI [-14.7, +34.1] percentage points). Uniform allocation has a negative ROI, so we report the absolute difference in percentage points.
 
-## 对购买概率假设的敏感性
+## Sensitivity to purchase response
 
-在同一批模拟流量池内重算两种策略的理论 ROI。各策略使用相同购买概率变化假设，每个流量池都作为自己的原策略基准。
+We recompute expected ROI under shared purchase response assumptions. Each pool serves as its own original-policy baseline.
 
-| 加权商家单次访问购买概率变化 | 均匀扶持预期 ROI | 腰部优先预期 ROI |
+| Relative change in purchase probability for boosted merchants | Expected ROI: uniform | Expected ROI: middle-tier |
 | --- | ---: | ---: |
 | -5% | -41.8% | -33.1% |
 | +0% | +2.9% | -2.5% |
 | +5% | +47.6% | +28.2% |
 
-## 业务判断
+## Business decision
 
-在本次模拟设定下，两种策略的增量毛利均为负，且 ROI 差的区间跨过零。维持原推荐策略。
-扩大投放前，应同时验证全池增量毛利、两种策略的 ROI 差异，以及相同预算下的投放强度。两组扶持商家数量与排序加权一致，实际搬移的曝光量和机会成本仍可能不同。真实业务需要用测得的转化效应、毛利和流量机会成本重算。老师材料中的 22% 仍未独立验证。
+Under these assumptions, both policies have negative incremental gross profit, and the ROI difference interval spans zero. Retain the original policy. 
+Before expanding, validate pool-wide incremental gross profit, the difference in ROI, and the appropriate boost intensity at a common budget. Both policies boost the same number of merchants by the same amount, but they can displace different exposure volumes and opportunity costs. A production analysis needs measured purchase response, gross profit, and traffic opportunity cost. The 22% ROI benchmark remains independently unverified.

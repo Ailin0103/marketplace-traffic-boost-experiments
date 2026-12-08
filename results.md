@@ -1,39 +1,39 @@
-# 推荐流量扶持实验结果
+# Merchant-Level Traffic Boost Experiment
 
-**模拟数据。所有结果由固定种子运行生成。**
+**Synthetic data generated with a fixed random seed.**
 
-## 主结果
+## Primary outcome
 
-两组各 6,000 家，所有商家均按原随机分组进入 14 天支付订单分析。
-按层加权的原始差异为每商家 +2.95 单。
-回归调整后的差异为 **+2.83 单/商家**，名义 95% CI [2.19, 3.47]，约为对照组平均订单量的 +24.8%。
+Each arm contains 6,000 merchants. All assigned merchants enter the 14-day paid-order analysis under their original assignment.
+The unadjusted, stratum-weighted difference is +2.95 paid orders per merchant.
+The regression-adjusted difference is **+2.83 paid orders per merchant** (nominal 95% CI [2.19, 3.47]), or +24.8% of the control mean.
 
-## 指标与实验检查
+## Metrics and experiment checks
 
-| 指标 | 对照组 | 实验组 |
+| Metric | Control | Treatment |
 | --- | ---: | ---: |
-| 14 天平均曝光 | 2078.1 | 2773.0 |
-| 14 天平均去重访客 | 216.7 | 277.9 |
-| 14 天平均支付订单 | 11.43 | 14.39 |
-| 14 天平均支付 GMV（模拟货币单位） | 564.58 | 714.13 |
-| 零访客商家占比 | 2.23% | 2.17% |
-| 有访客商家平均订单/去重访客 | 5.39% | 5.23% |
-| 退款订单/支付订单 | 7.13% | 7.18% |
-| 历史访客标准化均值差（实验减对照） | -0.004 | |
-| 历史 CVR标准化均值差（实验减对照） | +0.001 | |
+| Mean 14-day impressions | 2078.1 | 2773.0 |
+| Mean 14-day unique visitors | 216.7 | 277.9 |
+| Mean 14-day paid orders | 11.43 | 14.39 |
+| Mean 14-day paid GMV (simulated currency units) | 564.58 | 714.13 |
+| Merchants with zero visitors | 2.23% | 2.17% |
+| Mean orders per unique visitor among merchants with visitors | 5.39% | 5.23% |
+| Refunded orders / paid orders | 7.13% | 7.18% |
+| Log historical visits standardized mean difference (treatment minus control) | -0.004 | |
+| Historical CVR standardized mean difference (treatment minus control) | +0.001 | |
 
-## 样本量与分层结果
+## Power planning and traffic tiers
 
-按模拟历史 14 天商家订单标准差、双侧 5% 显著性和 80% 功效，12,000 家的规划 MDE 约为 1.32 单/商家（历史均值的 10.0%）。若目标是 8% 相对 MDE，简单 1:1 规划约需 18,574 家。该近似基于独立观测，未计入分层收益或流量干扰。
+Using the simulated 14-day historical order standard deviation, a two-sided 5% significance level, and 80% power, 12,000 merchants yield a planning MDE of about 1.32 orders per merchant (10.0% of the historical mean). A target relative MDE of 8% would require about 18,574 merchants with simple 1:1 allocation. This approximation assumes independent observations and excludes precision gains from stratification and traffic interference.
 
-| 实验前流量档 | 调整后订单差（单/商家） | 名义 95% CI |
+| Pre-experiment traffic tier | Adjusted paid-order difference per merchant | Nominal 95% CI |
 | --- | ---: | ---: |
-| 低 | +0.45 | [0.33, 0.56] |
-| 中 | +1.50 | [1.28, 1.72] |
-| 高 | +6.40 | [4.85, 7.96] |
+| Low | +0.45 | [0.33, 0.56] |
+| Middle | +1.50 | [1.28, 1.72] |
+| High | +6.40 | [4.85, 7.96] |
 
-## 灰度决策
+## Rollout decision
 
-共享曝光池下，实验组拿到更多曝光的同时，其他商家可分得的曝光减少。组间订单差适用于本次约 50% 商家开启加权的场景。常规商家级稳健区间未针对这种干扰校准。建议维持灰度，在可验证相互隔离的推荐流量池中随机分配不同策略，使用流量池级总支付订单和 GMV 评估净增量，再决定是否放量。流量档结果属探索性比较，资源倾斜决策还需验证组间效果差异和单位流量成本。
+Merchants share an exposure pool. Extra exposure for the treatment group leaves less for other merchants. The order contrast applies at roughly 50% treatment saturation. The merchant-level robust interval does not account for interference. Keep the rollout limited and randomize policies across demonstrably isolated recommendation pools. Evaluate incremental paid orders and GMV at the pool level before expanding. The traffic-tier findings are exploratory. A targeting decision requires evidence of differences across tiers and an estimate of traffic costs.
 
-订单/去重访客仅在有访客商家中计算。分组可能改变进入该样本的商家组成，所以该指标用于描述转化效率。累计订单可能包含复购，口径是每访客订单数。
+Orders per unique visitor are computed among merchants with visitors. Assignment can change which merchants appear in that subset, so the metric describes conversion efficiency. Repeat purchases can contribute multiple orders per visitor.
